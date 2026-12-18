@@ -1,0 +1,21 @@
+/* style.css — page shell for Ninth Lantern: the 1280x800 canvas centred on a night-harbour page. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #060b1e; }
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  background: radial-gradient(1100px 620px at 50% 30%, #14295c 0%, #060b1e 70%);
+}
+#stage { text-align: center; padding: 12px; }
+#game {
+  width: min(1280px, 97vw);
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(217, 185, 106, 0.45);
+  cursor: pointer;
+  background: #0a1230;
+}
+#hint { color: #8fa8cf; font-style: italic; font-size: 14px; margin: 10px 0 0; }
