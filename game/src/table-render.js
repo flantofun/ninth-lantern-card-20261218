@@ -4,28 +4,30 @@
 
 import { CARD_BY_ID, CARDS, SUITS, WARDENS } from './cards.js';
 import { drawCardFace, drawCardBack, drawSuitGlyph, roundRect } from './card-art.js';
-import { canPlay, legalTargets } from './duel-state.js';
+import { canPlay, legalTargets, lanternPath } from './duel-state.js';
 import { wardenIntent } from './warden-ai.js';
 
 export const VIEW_W = 1280;
 export const VIEW_H = 800;
 export const RAIL_X = 1064;
+export const WARDEN_ROW_Y = 164;
+export const PLAYER_ROW_Y = 384;
 
 export function handRects(state, hover = -1) {
   const n = state.player.hand.length;
-  const w = 128, h = 168;
+  const w = 126, h = 162;
   const spacing = n <= 1 ? 0 : Math.min(104, 620 / (n - 1));
   const total = spacing * (n - 1);
   return state.player.hand.map((id, i) => ({
     id, index: i,
     x: 548 - total / 2 - w / 2 + i * spacing,
-    y: 588 - (hover === i ? 34 : 0) + Math.abs(i - (n - 1) / 2) * 7,
+    y: 590 - (hover === i ? 34 : 0) + Math.abs(i - (n - 1) / 2) * 7,
     w, h, rot: (i - (n - 1) / 2) * 0.045,
   }));
 }
 
 export function boardRects(board, rowY) {
-  const w = 116, h = 152, spacing = 132;
+  const w = 116, h = 140, spacing = 132;
   const total = spacing * (board.length - 1);
   return board.map((c, i) => ({
     uid: c.uid, creature: c,
@@ -149,7 +151,7 @@ function rail(ctx, game, t) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffd76a'; ctx.font = '800 19px Georgia, serif';
   ctx.fillText('THE NINE LANTERNS', cx, 30);
-  ctx.fillStyle = '#bcd2f2'; ctx.font = 'italic 13px Georgia, serif';
+  ctx.fillStyle = '#bcd2f2'; ctx.font = 'italic 14.5px Georgia, serif';
   ctx.fillText('ascending costs light them', cx, 52);
   // 3x3 lantern grid
   for (let i = 0; i < 9; i++) {
@@ -164,7 +166,7 @@ function rail(ctx, game, t) {
   }
   ctx.fillStyle = '#fdf6e3'; ctx.font = '800 20px Georgia, serif';
   ctx.fillText(`${state.lanterns} / 9 LIT`, cx, 292);
-  ctx.fillStyle = '#ffb84d'; ctx.font = '700 14px Georgia, serif';
+  ctx.fillStyle = '#ffb84d'; ctx.font = '700 15.5px Georgia, serif';
   ctx.fillText(state.lanterns >= 9 ? 'IT BURNS!' : state.lanterns >= 7 ? 'ALMOST — THEN IT BURNS' : 'all nine: 7 to the Warden, mend 5', cx, 316);
   // chain meter
   ctx.fillStyle = '#ffd76a'; ctx.font = '800 17px Georgia, serif';
@@ -174,12 +176,16 @@ function rail(ctx, game, t) {
     ctx.beginPath(); ctx.arc(lx, 380, 10, 0, Math.PI * 2);
     ctx.fillStyle = i < state.chain ? '#ffb84d' : 'rgba(188,210,242,.22)'; ctx.fill();
   }
-  ctx.fillStyle = '#bcd2f2'; ctx.font = '12px Georgia, serif';
-  ctx.fillText(state.lastCost >= 0 ? `last cost ${state.lastCost}: higher chains, any card plays` : 'play cheap, then dearer to chain', cx, 406);
+  // next-lantern pill: the one rule that matters, big enough to read at thumbnail size
+  roundRect(ctx, RAIL_X + 14, 394, VIEW_W - RAIL_X - 28, 30, 15);
+  ctx.fillStyle = 'rgba(255,183,77,.18)'; ctx.fill();
+  ctx.strokeStyle = '#ffb84d'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = '#ffd9b8'; ctx.font = '800 14.5px Georgia, serif';
+  ctx.fillText(state.lastCost >= 0 ? `🏮 NEXT: play cost > ${state.lastCost}` : '🏮 NEXT: play cheap, then dearer', cx, 410, VIEW_W - RAIL_X - 36);
   if (state.lastSuit) {
-    drawSuitGlyph(ctx, state.lastSuit, cx - 58, 430, 10);
-    ctx.textAlign = 'left'; ctx.fillStyle = SUITS[state.lastSuit].color; ctx.font = '700 13px Georgia, serif';
-    ctx.fillText(`${SUITS[state.lastSuit].name} resonance ready`, cx - 42, 431);
+    drawSuitGlyph(ctx, state.lastSuit, cx - 58, 440, 10);
+    ctx.textAlign = 'left'; ctx.fillStyle = SUITS[state.lastSuit].color; ctx.font = '700 14px Georgia, serif';
+    ctx.fillText(`${SUITS[state.lastSuit].name} resonance ready`, cx - 42, 441);
     ctx.textAlign = 'center';
   }
   // warden ladder
@@ -192,7 +198,7 @@ function rail(ctx, game, t) {
     roundRect(ctx, RAIL_X + 18, y - 14, VIEW_W - RAIL_X - 36, 28, 9);
     ctx.fillStyle = current ? 'rgba(255,183,77,.25)' : 'rgba(255,255,255,.05)'; ctx.fill();
     ctx.strokeStyle = current ? '#ffb84d' : 'rgba(188,210,242,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = done ? '#3fd68f' : '#fdf6e3'; ctx.font = '700 12.5px Georgia, serif';
+    ctx.fillStyle = done ? '#3fd68f' : '#fdf6e3'; ctx.font = '700 13.5px Georgia, serif';
     ctx.fillText(`${done ? '✓ ' : current ? '⚔ ' : '· '}${w.title}: ${w.name}`, cx, y, VIEW_W - RAIL_X - 44);
   });
   // codex
@@ -206,9 +212,8 @@ function rail(ctx, game, t) {
     if (known) drawSuitGlyph(ctx, card.suit, lx, ly, 8);
     else { ctx.fillStyle = 'rgba(188,210,242,.4)'; ctx.font = '700 12px Georgia, serif'; ctx.fillText('?', lx, ly); }
   });
-  ctx.fillStyle = '#bcd2f2'; ctx.font = '13px Georgia, serif';
-  ctx.fillText(`your deck ${state.player.deck.length} · discard ${state.player.discard.length}`, cx, 742);
-  ctx.fillText(`turn ${state.turn} · M mute · E end turn`, cx, 764);
+  ctx.fillStyle = '#bcd2f2'; ctx.font = '700 14.5px Georgia, serif';
+  ctx.fillText(`deck ${state.player.deck.length} · discard ${state.player.discard.length} · turn ${state.turn}`, cx, 748, VIEW_W - RAIL_X - 24);
   ctx.restore();
 }
 
@@ -230,18 +235,18 @@ export function drawDuel(ctx, game) {
   const revealedId = state.phase === 'player' && !state.winner ? wardenIntent(state).cardId : null;
   const revealedIndex = revealedId ? state.warden.hand.indexOf(revealedId) : -1;
   const drawOppCard = (i) => {
-    const x = 690 - (opp - 1) * 30 + i * 60 - 36;
+    const x = 690 - (opp - 1) * 33 + i * 66 - 40;
     ctx.save();
-    ctx.translate(x + 36, 62); ctx.rotate((i - (opp - 1) / 2) * 0.06); ctx.translate(-36, -54);
+    ctx.translate(x + 40, 60); ctx.rotate((i - (opp - 1) / 2) * 0.06); ctx.translate(-40, -56);
     if (i === revealedIndex) {
       ctx.translate(0, -4);
-      drawCardFace(ctx, 0, 0, 72, 100, CARD_BY_ID[revealedId], { t, glow: true });
+      drawCardFace(ctx, 0, 0, 80, 110, CARD_BY_ID[revealedId], { t, glow: true });
       ctx.fillStyle = '#ff5c5c';
-      roundRect(ctx, 2, 3, 68, 17, 8); ctx.fill();
+      roundRect(ctx, 3, 3, 74, 18, 8); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.font = '800 10.5px Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText('👁 REVEALED', 36, 12);
+      ctx.fillText('👁 REVEALED', 40, 12.5);
     } else {
-      drawCardBack(ctx, 0, 0, 72, 100, warden.hue);
+      drawCardBack(ctx, 0, 0, 80, 110, warden.hue);
     }
     ctx.restore();
   };
@@ -283,13 +288,15 @@ export function drawDuel(ctx, game) {
       });
       if (r.creature.kw.includes('guard')) {
         ctx.fillStyle = '#1d6fb8';
-        roundRect(ctx, r.x + r.w / 2 - 34, r.y - 12, 68, 22, 11); ctx.fill();
+        roundRect(ctx, r.x + r.w / 2 - 34, r.y + 3, 68, 22, 11); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = '800 12px Georgia, serif'; ctx.textAlign = 'center';
-        ctx.fillText('🛡 GUARD', r.x + r.w / 2, r.y - 0.5);
+        ctx.fillText('🛡 GUARD', r.x + r.w / 2, r.y + 14.5);
       }
       if (ready) {
-        ctx.fillStyle = '#ffd76a'; ctx.font = '800 13px Georgia, serif'; ctx.textAlign = 'center';
-        ctx.fillText('⚔ READY', r.x + r.w / 2, r.y + r.h + 15);
+        ctx.fillStyle = '#b8860b';
+        roundRect(ctx, r.x + r.w / 2 - 40, r.y + r.h - 13, 80, 22, 11); ctx.fill();
+        ctx.fillStyle = '#fff8e1'; ctx.font = '800 13px Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillText('⚔ READY', r.x + r.w / 2, r.y + r.h - 1.5);
       }
       if (isTarget) {
         ctx.strokeStyle = '#ff5c5c'; ctx.lineWidth = 4;
@@ -297,22 +304,22 @@ export function drawDuel(ctx, game) {
       }
     }
   };
-  drawBoard(state.warden.board, 176, false);
+  drawBoard(state.warden.board, WARDEN_ROW_Y, false);
   // centre strip: chain + resonance hint
   ctx.fillStyle = 'rgba(253,246,227,.92)'; ctx.font = '800 17px Georgia, serif'; ctx.textAlign = 'center';
   const centre = fx.banner ? '' : state.chain > 0
     ? `CHAIN ×${state.chain} — next dearer card lights a lantern`
     : 'Play cards in ascending cost to light the nine lanterns';
-  ctx.fillText(centre, 532, 348);
-  drawBoard(state.player.board, 362, true);
+  ctx.fillText(centre, 532, 344);
+  drawBoard(state.player.board, PLAYER_ROW_Y, true);
 
   // energy gems + end turn
   const p = state.player;
   ctx.textAlign = 'left'; ctx.fillStyle = '#fdf6e3'; ctx.font = '800 16px Georgia, serif';
   ctx.fillText(`ENERGY ${p.energy} / ${p.energyMax}`, PLAYER_PANEL.x + 6, PLAYER_PANEL.y + PLAYER_PANEL.h + 24);
   for (let i = 0; i < p.energyMax; i++) {
-    const gx = PLAYER_PANEL.x + 118 + i * 24, gy = PLAYER_PANEL.y + PLAYER_PANEL.h + 24;
-    ctx.beginPath(); ctx.arc(gx, gy, 9, 0, Math.PI * 2);
+    const gx = PLAYER_PANEL.x + 132 + i * 16, gy = PLAYER_PANEL.y + PLAYER_PANEL.h + 24;
+    ctx.beginPath(); ctx.arc(gx, gy, 7, 0, Math.PI * 2);
     ctx.fillStyle = i < p.energy ? '#ffd76a' : 'rgba(255,255,255,.15)'; ctx.fill();
     ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 1.5; ctx.stroke();
   }
@@ -328,6 +335,19 @@ export function drawDuel(ctx, game) {
   ctx.fillStyle = 'rgba(253,246,227,.75)'; ctx.font = '13px Georgia, serif';
   ctx.fillText('keys 1–7 play · E ends turn', btn.x + btn.w / 2, btn.y + btn.h + 18);
 
+  // lantern path strip: the best ascending sequence in hand, shown as a decision
+  const path = state.phase === 'player' && !state.winner ? lanternPath(state) : { costs: [], lights: 0 };
+  if (path.lights > 0) {
+    const label = `🏮 LANTERN PATH  ${path.costs.join(' → ')}   lights +${path.lights}${state.lanterns + path.lights >= 9 ? ' — UNLEASH!' : ''}`;
+    ctx.font = '800 17px Georgia, serif';
+    const wdt = ctx.measureText(label).width + 44;
+    roundRect(ctx, 548 - wdt / 2, 532, wdt, 32, 16);
+    ctx.fillStyle = 'rgba(46,26,4,.92)'; ctx.fill();
+    ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ffd76a'; ctx.textAlign = 'center';
+    ctx.fillText(label, 548, 549);
+  }
+
   // player hand
   const rects = handRects(state, game.hoverHand);
   rects.forEach((r, i) => {
@@ -340,7 +360,7 @@ export function drawDuel(ctx, game) {
     ctx.fillStyle = playable ? '#ffd76a' : 'rgba(253,246,227,.4)';
     ctx.font = '800 14px Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText(String(i + 1), r.x + r.w / 2, r.y + r.h + 12);
-    if (playable && state.lastCost >= 0 && card.cost > state.lastCost) {
+    if (playable && path.lights > 0 && card.cost === path.costs[0] && state.lastCost >= 0) {
       ctx.fillStyle = '#b8860b';
       roundRect(ctx, r.x + r.w / 2 - 42, r.y - 24, 84, 20, 10); ctx.fill();
       ctx.fillStyle = '#fff8e1'; ctx.font = '800 12px Georgia, serif';
@@ -359,7 +379,7 @@ export function drawDuel(ctx, game) {
 
   // last log line
   ctx.fillStyle = 'rgba(188,210,242,.85)'; ctx.font = 'italic 14px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText(game.lastLog || '', 22, 776, 700);
+  ctx.fillText(game.lastLog || '', 22, 780, 248);
 
   rail(ctx, game, t);
   drawFx(ctx, game);
@@ -368,6 +388,24 @@ export function drawDuel(ctx, game) {
 
 export function drawFx(ctx, game) {
   const { fx } = game;
+  // attack arcs: a glowing curve from striker to target, so a still frame shows the hit
+  for (const a of fx.arcs || []) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.85, a.life * 1.4);
+    ctx.strokeStyle = a.color || '#ffd76a';
+    ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.shadowColor = a.color || '#ffd76a'; ctx.shadowBlur = 14;
+    const mx = (a.x1 + a.x2) / 2, my = Math.min(a.y1, a.y2) - 46;
+    ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.quadraticCurveTo(mx, my, a.x2, a.y2); ctx.stroke();
+    const ang = Math.atan2(a.y2 - my, a.x2 - mx);
+    ctx.fillStyle = a.color || '#ffd76a';
+    ctx.beginPath();
+    ctx.moveTo(a.x2, a.y2);
+    ctx.lineTo(a.x2 - 20 * Math.cos(ang - 0.42), a.y2 - 20 * Math.sin(ang - 0.42));
+    ctx.lineTo(a.x2 - 20 * Math.cos(ang + 0.42), a.y2 - 20 * Math.sin(ang + 0.42));
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   for (const p of fx.particles) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, p.life);
@@ -387,20 +425,25 @@ export function drawFx(ctx, game) {
     ctx.restore();
   }
   if (fx.banner) {
+    // a pill in the centre gap: the payoff lands without hiding either board
     ctx.save();
     ctx.globalAlpha = Math.min(1, fx.banner.life);
-    const y = 330;
-    const g = ctx.createLinearGradient(0, y - 52, 0, y + 52);
-    g.addColorStop(0, 'rgba(60,26,4,0)'); g.addColorStop(0.5, 'rgba(60,26,4,.88)'); g.addColorStop(1, 'rgba(60,26,4,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, y - 52, RAIL_X, 104);
-    ctx.font = '800 54px Georgia, serif'; ctx.textAlign = 'center';
-    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(40,16,0,.9)';
-    ctx.strokeText(fx.banner.text, RAIL_X / 2, y - 6);
+    const y = 344;
+    ctx.font = '800 34px Georgia, serif'; ctx.textAlign = 'center';
+    const wdt = Math.min(RAIL_X - 60, Math.max(ctx.measureText(fx.banner.text).width,
+      fx.banner.sub ? ctx.measureText(fx.banner.sub).width * 0.55 : 0) + 90);
+    roundRect(ctx, RAIL_X / 2 - wdt / 2, y - 34, wdt, fx.banner.sub ? 68 : 54, 22);
+    const g = ctx.createLinearGradient(0, y - 40, 0, y + 44);
+    g.addColorStop(0, 'rgba(74,34,4,.96)'); g.addColorStop(1, 'rgba(40,18,2,.96)');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ffd76a'; ctx.stroke();
+    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(40,16,0,.9)';
+    ctx.strokeText(fx.banner.text, RAIL_X / 2, y - 11);
     ctx.fillStyle = '#ffd76a';
-    ctx.fillText(fx.banner.text, RAIL_X / 2, y - 6);
+    ctx.fillText(fx.banner.text, RAIL_X / 2, y - 11);
     if (fx.banner.sub) {
-      ctx.font = '700 20px Georgia, serif'; ctx.fillStyle = '#fdf6e3';
-      ctx.fillText(fx.banner.sub, RAIL_X / 2, y + 34);
+      ctx.font = '700 17px Georgia, serif'; ctx.fillStyle = '#fdf6e3';
+      ctx.fillText(fx.banner.sub, RAIL_X / 2, y + 19);
     }
     ctx.restore();
   }

@@ -206,6 +206,15 @@ export function drawVictory(ctx, game) {
     ctx.fillStyle = '#d9e8ff'; ctx.font = '15px Georgia, serif';
     ctx.fillText(`${card.name} ×${n}`, 976, 325 + i * 27, 260);
   });
+  // the deck's lantern-bearers: the three dearest cards you drafted, fanned under the stats
+  const bearers = [...new Set(game.campaign.deck)]
+    .map(id => CARD_BY_ID[id]).sort((a, b) => b.cost - a.cost).slice(0, 3);
+  bearers.forEach((card, i) => {
+    ctx.save();
+    ctx.translate(618 + i * 92, 600); ctx.rotate((i - 1) * 0.14);
+    drawCardFace(ctx, -42, -56, 84, 112, card, { t, glow: i === 1 });
+    ctx.restore();
+  });
   bigButton(ctx, AGAIN_BTN, '↻  KEEP THE LIGHTS AGAIN', 'Enter restarts');
 }
 

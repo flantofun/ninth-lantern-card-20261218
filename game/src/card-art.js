@@ -81,9 +81,27 @@ export function drawCardPortrait(ctx, card, x, y, w, h, t) {
       ctx.beginPath(); // wings
       ctx.ellipse(-24 * u, -8 * u - flap * 0.4, 26 * u, 11 * u, -0.6, 0, Math.PI * 2);
       ctx.ellipse(24 * u, -8 * u - flap * 0.4, 26 * u, 11 * u, 0.6, 0, Math.PI * 2); ctx.fill();
+      if (card.art === 'moth') { // eye-spots + feathery antennae
+        ctx.fillStyle = s.deep;
+        for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(d * 26 * u, -12 * u - flap * 0.4, 6 * u, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#ffe9a8';
+        for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(d * 26 * u, -12 * u - flap * 0.4, 2.6 * u, 0, Math.PI * 2); ctx.fill(); }
+        ctx.strokeStyle = s.pale; ctx.lineWidth = 3 * u;
+        for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -20 * u); ctx.quadraticCurveTo(d * 16 * u, -36 * u, d * 26 * u, -32 * u); ctx.stroke(); }
+        ctx.fillStyle = s.pale;
+      }
       ctx.beginPath(); ctx.ellipse(0, 4 * u, 10 * u, 20 * u, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = s.color;
       ctx.beginPath(); ctx.arc(0, -16 * u, 8 * u, 0, Math.PI * 2); ctx.fill();
+      if (card.art === 'finch') { // beak + fanned tail feathers
+        ctx.fillStyle = '#ffb84d';
+        ctx.beginPath(); ctx.moveTo(6 * u, -18 * u); ctx.lineTo(20 * u, -13 * u); ctx.lineTo(6 * u, -9 * u); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = s.color;
+        for (let i = -1; i <= 1; i++) {
+          ctx.save(); ctx.translate(0, 20 * u); ctx.rotate(i * 0.35);
+          ctx.beginPath(); ctx.ellipse(0, 14 * u, 5 * u, 16 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+      }
       if (card.art === 'kite') { ctx.strokeStyle = s.color; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.moveTo(0, 22 * u); ctx.quadraticCurveTo(14 * u, 36 * u, 4 * u, 48 * u); ctx.stroke(); }
       break;
     }
@@ -122,6 +140,16 @@ export function drawCardPortrait(ctx, card, x, y, w, h, t) {
       break;
     }
     case 'fox': case 'eel': case 'koi': {
+      if (card.art === 'eel') { // long S-curve body, dorsal fin, no tail flame
+        ctx.lineWidth = 15 * u; ctx.beginPath();
+        ctx.moveTo(-44 * u, 22 * u);
+        ctx.bezierCurveTo(-20 * u, -26 * u, 6 * u, 26 * u, 30 * u, -12 * u);
+        ctx.stroke();
+        ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.ellipse(36 * u, -14 * u, 13 * u, 9 * u, -0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#10182e'; ctx.beginPath(); ctx.arc(40 * u, -17 * u, 3.2 * u, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
       ctx.beginPath(); // sweeping body
       ctx.moveTo(-38 * u, 16 * u);
       ctx.quadraticCurveTo(-10 * u, -26 * u, 22 * u, -14 * u);
@@ -132,6 +160,19 @@ export function drawCardPortrait(ctx, card, x, y, w, h, t) {
       ctx.beginPath();
       ctx.moveTo(-34 * u, 14 * u); ctx.quadraticCurveTo(-52 * u, -18 * u, -30 * u, -30 * u);
       ctx.quadraticCurveTo(-26 * u, -6 * u, -18 * u, 8 * u); ctx.closePath(); ctx.fill();
+      if (card.art === 'fox') { // pointed ears + pale muzzle
+        ctx.beginPath();
+        ctx.moveTo(14 * u, -16 * u); ctx.lineTo(18 * u, -34 * u); ctx.lineTo(26 * u, -18 * u);
+        ctx.moveTo(26 * u, -18 * u); ctx.lineTo(34 * u, -32 * u); ctx.lineTo(36 * u, -12 * u);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff3e0';
+        ctx.beginPath(); ctx.ellipse(34 * u, 0, 10 * u, 6 * u, 0.3, 0, Math.PI * 2); ctx.fill();
+      } else { // koi: whiskers + scale arcs
+        ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 2.6 * u;
+        for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(36 * u, 2 * u); ctx.quadraticCurveTo(48 * u, d * 8 * u, 52 * u, d * 18 * u); ctx.stroke(); }
+        ctx.strokeStyle = s.deep; ctx.lineWidth = 2.4 * u;
+        for (const px of [-14, 0, 14]) { ctx.beginPath(); ctx.arc(px * u, 2 * u, 9 * u, -0.9, 0.9); ctx.stroke(); }
+      }
       ctx.fillStyle = '#10182e'; ctx.beginPath(); ctx.arc(28 * u, -8 * u, 3.5 * u, 0, Math.PI * 2); ctx.fill();
       break;
     }
@@ -181,7 +222,7 @@ export function drawCardFace(ctx, x, y, w, h, card, opts = {}) {
   roundRect(ctx, x + w * 0.05, y + h * 0.035, w * 0.9, h * 0.085, h * 0.04); ctx.fill();
   drawSuitGlyph(ctx, card.suit, x + w * 0.30, y + h * 0.078, h * 0.03, '#ffffff');
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 ${Math.round(h * 0.05)}px Georgia, serif`;
+  ctx.font = `700 ${Math.round(h * 0.056)}px Georgia, serif`;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(card.name, x + w * 0.38, y + h * 0.08, w * 0.58);
   // portrait
@@ -192,10 +233,10 @@ export function drawCardFace(ctx, x, y, w, h, card, opts = {}) {
   ctx.strokeStyle = s.deep; ctx.lineWidth = 2; roundRect(ctx, px, py, pw, ph, 8); ctx.stroke();
   // rules text
   ctx.fillStyle = card.kind === 'spell' ? '#fdf6e3' : '#2a2118';
-  ctx.font = `600 ${Math.round(h * 0.056)}px Georgia, serif`;
+  ctx.font = `600 ${Math.round(h * 0.064)}px Georgia, serif`;
   ctx.textAlign = 'center';
   wrapText(ctx, card.text, x + w / 2, y + h * 0.72, w * 0.88, h * 0.07);
-  ctx.font = `italic ${Math.round(h * 0.042)}px Georgia, serif`;
+  ctx.font = `italic ${Math.round(h * 0.05)}px Georgia, serif`;
   ctx.fillStyle = card.kind === 'spell' ? s.pale : s.deep;
   ctx.fillText(`${s.name} ${card.kind === 'spell' ? 'spell' : 'creature'}`, x + w / 2, y + h * 0.845);
   // cost gem (top-left, overlapping)

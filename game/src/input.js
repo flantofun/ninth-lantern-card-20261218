@@ -1,7 +1,7 @@
 // input.js — mouse and keyboard for every screen: hover raises hand cards, click plays,
 // click a ready creature then a glowing target, number keys play, E ends the turn, M mutes.
 
-import { handRects, boardRects, WARDEN_PANEL, END_TURN_BTN } from './table-render.js';
+import { handRects, boardRects, WARDEN_PANEL, END_TURN_BTN, WARDEN_ROW_Y, PLAYER_ROW_Y } from './table-render.js';
 import { TITLE_BTN, RETRY_BTN, RESTART_BTN, AGAIN_BTN, draftRects } from './screens.js';
 
 function inside(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
@@ -51,10 +51,10 @@ export function attachInput(canvas, game, actions) {
     for (let i = rects.length - 1; i >= 0; i--) {
       if (inside(x, y, rects[i])) { actions.playHand(i); return; }
     }
-    for (const r of boardRects(game.state.player.board, 362)) {
+    for (const r of boardRects(game.state.player.board, PLAYER_ROW_Y)) {
       if (inside(x, y, r)) { actions.selectCreature(r.uid); return; }
     }
-    for (const r of boardRects(game.state.warden.board, 176)) {
+    for (const r of boardRects(game.state.warden.board, WARDEN_ROW_Y)) {
       if (inside(x, y, r)) { actions.attackTarget({ uid: r.uid }); return; }
     }
     if (inside(x, y, WARDEN_PANEL)) { actions.attackTarget({ hero: true }); return; }

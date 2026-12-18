@@ -236,3 +236,30 @@ export function endTurn(state, who) {
 export function boardPower(heroState) {
   return heroState.board.reduce((sum, c) => sum + c.atk + c.hp, 0);
 }
+
+// Best ascending-cost sequence still playable this turn: the lantern path the table
+// shows the player, so each hand reads as a decision ("play 3 then 5, light two")
+// instead of a guess. Brute force over hand subsets (hands are at most 8 cards);
+// a sequence must strictly ascend, start above the last cost played (that first
+// step already lights a lantern), and fit the energy left. Maximises lanterns
+// lit, then prefers the cheaper path.
+export function lanternPath(state) {
+  const hand = state.player.hand.map(id => CARD_BY_ID[id]);
+  let best = { costs: [], lights: 0, spend: 0 };
+  const n = hand.length;
+  for (let mask = 1; mask < (1 << n); mask++) {
+    const seq = hand.filter((_, i) => mask & (1 << i)).sort((a, b) => a.cost - b.cost);
+    if (seq.filter(c => c.kind === 'creature').length > BOARD_MAX - state.player.board.length) continue;
+    let spend = 0, ok = true, prev = state.lastCost;
+    for (const card of seq) {
+      if (card.cost <= prev) { ok = false; break; }
+      prev = card.cost; spend += card.cost;
+    }
+    if (!ok || spend > state.player.energy) continue;
+    const lights = state.lastCost >= 0 ? seq.length : seq.length - 1;
+    if (lights > best.lights || (lights === best.lights && spend < best.spend)) {
+      best = { costs: seq.map(c => c.cost), lights, spend };
+    }
+  }
+  return best;
+}

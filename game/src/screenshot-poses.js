@@ -31,7 +31,7 @@ export function applyPose(game, pose) {
     state.turn = 7;
     state.phase = 'player';
     state.player.hp = 24; state.player.maxHp = 38; state.player.shield = 4;
-    state.player.energy = 5; state.player.energyMax = 9;
+    state.player.energy = 8; state.player.energyMax = 9;
     state.player.hand = ['storm-kite', 'riptide', 'ninth-bell', 'basalt-golem', 'second-wind'];
     state.player.deck = state.player.deck.slice(0, 6);
     state.player.discard = ['cinder-moth', 'gale-finch', 'oil-the-lamps', 'emberfall'];
@@ -51,9 +51,14 @@ export function applyPose(game, pose) {
     ];
     state.lanterns = 9;
     state.chain = 4;
-    state.lastCost = 4; state.lastSuit = 'stone';
-    game.lastLog = 'You play The Ninth Bell — the ninth lantern catches.';
+    state.lastCost = 2; state.lastSuit = 'ember';
+    game.lastLog = 'You play Emberfall — the ninth lantern catches.';
     game.fx.banner = { text: 'THE NINTH LANTERN!', sub: '7 to the Warden · every enemy scorched · you mend 5', life: 1 };
+    game.fx.arcs = [
+      { x1: 532, y1: 330, x2: 400, y2: 250, color: '#ffb84d', life: 1 },
+      { x1: 532, y1: 330, x2: 532, y2: 250, color: '#ffd76a', life: 1 },
+      { x1: 532, y1: 330, x2: 664, y2: 250, color: '#ffb84d', life: 1 },
+    ];
     game.fx.floaters = [
       { text: '-7', x: 310, y: 44, color: '#ff8a5c', size: 44, life: 1 },
       { text: '+5 ♥', x: 170, y: 520, color: '#3fd68f', size: 34, life: 1 },

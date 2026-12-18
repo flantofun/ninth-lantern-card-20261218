@@ -4,7 +4,7 @@
 import { CARDS, CARD_BY_ID, STARTER_DECK, WARDENS } from './cards.js';
 import { newDuel, playCard, attack, endTurn, makeRng, shuffle } from './duel-state.js';
 import { wardenStep } from './warden-ai.js';
-import { drawDuel, boardRects, WARDEN_PANEL, PLAYER_PANEL } from './table-render.js';
+import { drawDuel, boardRects, WARDEN_PANEL, PLAYER_PANEL, WARDEN_ROW_Y, PLAYER_ROW_Y } from './table-render.js';
 import { drawTitle, drawDraft, drawVictory, drawDefeat } from './screens.js';
 import { attachInput } from './input.js';
 import { applyPose } from './screenshot-poses.js';
@@ -17,7 +17,7 @@ const game = {
   screen: 'title',
   state: null,
   campaign: freshCampaign(),
-  fx: { time: 0, floaters: [], particles: [], banner: null, shake: 0 },
+  fx: { time: 0, floaters: [], particles: [], arcs: [], banner: null, shake: 0 },
   hoverHand: -1, hoverDraft: -1, selectedUid: null,
   busy: false, frozen: false, lastLog: '', mouse: { x: 0, y: 0 },
   aiTimer: 0, endTimer: 0, seed: (Date.now() % 100000) + 17,
@@ -63,8 +63,12 @@ function floater(text, x, y, color, size = 30) {
   game.fx.floaters.push({ text, x, y, color, size, life: 1.15 });
 }
 
+function arc(from, to, color = '#ffd76a') {
+  if (from && to) game.fx.arcs.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, color, life: 0.9 });
+}
+
 function creaturePos(uid) {
-  for (const [board, rowY] of [[game.state.warden.board, 176], [game.state.player.board, 362]]) {
+  for (const [board, rowY] of [[game.state.warden.board, WARDEN_ROW_Y], [game.state.player.board, PLAYER_ROW_Y]]) {
     const r = boardRects(board, rowY).find(r => r.uid === uid);
     if (r) return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
   }
@@ -83,6 +87,7 @@ function applyEvents(events, who) {
       floater('-7', WARDEN_PANEL.x + 170, 60, '#ff8a5c', 44);
       floater('+5 ♥', PLAYER_PANEL.x + 150, PLAYER_PANEL.y - 6, '#3fd68f', 32);
       burst(532, 250, '#ffd76a', 46);
+      for (const c of game.state.warden.board) arc({ x: 532, y: 330 }, creaturePos(c.uid), '#ffb84d');
     }
     else if (e.type === 'blast' || e.type === 'spark') {
       const foePanel = who === 'player' ? WARDEN_PANEL : PLAYER_PANEL;
@@ -94,12 +99,14 @@ function applyEvents(events, who) {
     else if (e.type === 'oil') floater(`+${e.amount} ENERGY`, 200, 560, '#ffd76a', 26);
     else if (e.type === 'clash') {
       const a = creaturePos(e.uid), b = creaturePos(e.targetUid);
+      arc(a, b, who === 'player' ? '#ffd76a' : '#ff8a5c');
       floater(`-${e.dmg}`, b.x, b.y - 30, '#ffb84d', 32);
       floater(`-${e.back}`, a.x, a.y - 30, '#ff8a5c', 28);
       burst(b.x, b.y, '#ffb84d', 14); sfx.clash(); game.fx.shake = Math.max(game.fx.shake, 4);
     }
     else if (e.type === 'hitHero') {
       const p = who === 'player' ? WARDEN_PANEL : PLAYER_PANEL;
+      arc(creaturePos(e.uid), { x: p.x + 170, y: p.y + 49 }, who === 'player' ? '#ffd76a' : '#ff8a5c');
       floater(`-${e.dmg}`, p.x + 170, p.y + 40, '#ff8a5c', 40); sfx.hurt(); game.fx.shake = Math.max(game.fx.shake, 6);
     }
     else if (e.type === 'death') { const p = creaturePos(e.uid); burst(p.x, p.y, '#bcd2f2', 18); }
@@ -205,6 +212,8 @@ function frame(now) {
     game.fx.floaters = game.fx.floaters.filter(f => f.life > 0);
     for (const p of game.fx.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
     game.fx.particles = game.fx.particles.filter(p => p.life > 0);
+    for (const a of game.fx.arcs) a.life -= dt;
+    game.fx.arcs = game.fx.arcs.filter(a => a.life > 0);
     if (game.fx.banner) { game.fx.banner.life -= dt; if (game.fx.banner.life <= 0) game.fx.banner = null; }
     game.fx.shake = Math.max(0, game.fx.shake - dt * 26);
 
